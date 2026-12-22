@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snap Plex — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{--p1:#4f46e5;--p2:#7e22ce;--gold:#f59e0b;--ok:#22c55e;--err:#dc2626;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,sans-serif;background:#0a0a0f;color:#e2e8f0;min-height:100vh;}
+.hidden{display:none !important;}
+#loginScreen{display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;}
+.login-card{background:#16161f;border:1px solid #262636;border-radius:20px;padding:32px 26px;width:100%;max-width:400px;}
+.login-title{font-family:'Russo One',sans-serif;font-size:26px;letter-spacing:1px;color:#fff;text-align:center;margin-bottom:6px;font-style:italic;transform:skewX(-6deg);}
+.login-sub{text-align:center;color:#8b8b9c;font-size:12.5px;margin-bottom:24px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:#8b8b9c;margin-bottom:6px;font-weight:bold;}
+.field input,.field select,.field textarea{width:100%;padding:12px;background:#0a0a0f;border:1px solid #262636;border-radius:10px;color:#e2e8f0;font-size:14px;font-family:inherit;outline:none;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--p1);}
+.btn{padding:12px 18px;border:none;border-radius:10px;font-weight:bold;font-size:14px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.btn-primary{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+.btn-danger{background:var(--err);color:#fff;}
+.btn-warn{background:var(--gold);color:#fff;}
+.btn-ok{background:var(--ok);color:#fff;}
+.btn-ghost{background:#262636;color:#e2e8f0;}
+.btn-sm{padding:8px 12px;font-size:12.5px;border-radius:8px;}
+.msg{font-size:13px;text-align:center;margin-top:10px;min-height:18px;color:#f87171;}
+#adminPanel{display:none;flex-direction:column;min-height:100vh;}
+.topbar{background:#16161f;border-bottom:1px solid #262636;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-title{font-family:'Russo One',sans-serif;font-size:20px;color:#fff;font-style:italic;transform:skewX(-6deg);letter-spacing:.5px;}
+.topbar-title span{color:var(--gold);}
+.topbar-user{font-size:12px;color:#8b8b9c;margin-right:12px;}
+.tabs{display:flex;background:#0a0a0f;border-bottom:1px solid #262636;padding:0 12px;overflow-x:auto;position:sticky;top:62px;z-index:99;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{padding:14px 16px;background:transparent;border:none;color:#8b8b9c;font-weight:bold;font-size:13px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-family:inherit;}
+.tab.active{color:#fff;border-bottom-color:var(--p1);}
+.content{padding:20px;max-width:1200px;margin:0 auto;width:100%;flex:1;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+.section-header h2{font-size:20px;color:#fff;font-weight:900;}
+.section-header p{font-size:12.5px;color:#8b8b9c;margin-top:4px;}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.card{background:#16161f;border:1px solid #262636;border-radius:16px;padding:16px;position:relative;}
+.card.plan-card{border-left:4px solid var(--p1);}
+.card.feature-card{border-left:4px solid var(--gold);}
+.card.payment-card{border-left:4px solid var(--ok);}
+.card.payment-card.rejected{border-left-color:var(--err);}
+.card.payment-card.approved{border-left-color:var(--ok);opacity:.65;}
+.card.report-card{border-left:4px solid #ef4444;}
+.card.banned-card{border-left:4px solid #7f1d1d;}
+.card.block-card{border-left:4px solid #8b5cf6;}
+.card.chat-card{border-left:4px solid #0ea5e9;}
+.card-title{font-size:16px;font-weight:900;color:#fff;margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.card-sub{font-size:12.5px;color:#8b8b9c;line-height:1.6;margin-bottom:10px;word-break:break-word;}
+.badge{font-size:10px;padding:3px 8px;border-radius:6px;font-weight:900;letter-spacing:.4px;}
+.badge-blue{background:#3b82f6;color:#fff;}
+.badge-gold{background:var(--gold);color:#fff;}
+.badge-green{background:var(--ok);color:#fff;}
+.badge-red{background:var(--err);color:#fff;}
+.badge-purple{background:#8b5cf6;color:#fff;}
+.preview-img{width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;background:#0a0a0f;}
+.plan-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#8b8b9c;margin-bottom:12px;}
+.plan-meta b{color:#fff;font-size:15px;}
+.feature-list{margin:8px 0 12px;padding-left:6px;font-size:12px;color:#b8b8c4;}
+.feature-list div{padding:3px 0;}
+.feature-list div::before{content:"✓ ";color:var(--ok);font-weight:bold;}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+.empty{text-align:center;padding:50px 20px;color:#4b5563;font-size:14px;}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px;}
+.stat-card{background:#16161f;border:1px solid #262636;border-radius:14px;padding:16px;}
+.stat-card .num{font-size:26px;font-weight:900;color:#fff;font-family:'Russo One',sans-serif;}
+.stat-card .lbl{font-size:12px;color:#8b8b9c;margin-top:4px;}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:20px;z-index:9999;overflow-y:auto;}
+.modal.active{display:flex;}
+.modal-card{background:#16161f;border:1px solid #262636;border-radius:20px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;margin:auto;}
+.modal-card.wide{max-width:750px;}
+.modal-title{font-size:18px;font-weight:900;color:#fff;margin-bottom:18px;}
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.modal-actions .btn{flex:1;}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.check-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0a0a0f;border:1px solid #262636;border-radius:10px;margin-bottom:8px;cursor:pointer;}
+.check-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--p1);cursor:pointer;}
+.check-row label{flex:1;font-size:13px;cursor:pointer;color:#e2e8f0;}
+.img-preview-box{width:100%;height:160px;background:#0a0a0f;border:2px dashed #262636;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#4b5563;font-size:12.5px;margin-bottom:10px;overflow:hidden;}
+.img-preview-box img{width:100%;height:100%;object-fit:cover;}
+.img-preview-box.has-img{border-style:solid;border-color:var(--p1);}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:12px 20px;border-radius:24px;font-size:13.5px;font-weight:bold;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center;}
+.toast.show{opacity:1;}
+.toast.ok{background:var(--ok);}
+.toast.err{background:var(--err);}
+.user-row{display:flex;align-items:center;gap:12px;padding:12px;background:#0a0a0f;border-radius:12px;margin-bottom:8px;}
+.user-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--p2));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:14px;overflow:hidden;flex-shrink:0;}
+.user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.user-avatar.premium-avatar-ring{padding:2px;background:linear-gradient(135deg,var(--gold),#fbbf24,var(--gold));}
+.user-avatar.banned-avatar{filter:grayscale(1) brightness(.6);}
+.user-info{flex:1;min-width:0;}
+.user-name{font-size:13.5px;font-weight:bold;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.user-uid{font-size:11.5px;color:#8b8b9c;font-family:monospace;margin-top:2px;}
+.detail-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #262636;font-size:13px;gap:12px;}
+.detail-row:last-child{border-bottom:none;}
+.detail-row .dl{color:#8b8b9c;}
+.detail-row .dv{color:#fff;font-weight:600;max-width:60%;text-align:right;word-break:break-word;}
+.filter-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.filter-tabs .btn.active{background:var(--p1);color:#fff;}
+.chat-conv{background:#0a0a0f;border:1px solid #262636;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;}
+.chat-conv:hover{border-color:#0ea5e9;}
+.chat-conv-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.chat-conv-users{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:bold;color:#fff;flex-wrap:wrap;}
+.chat-conv-arrow{color:#0ea5e9;font-size:16px;}
+.chat-conv-preview{font-size:12.5px;color:#8b8b9c;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-conv-meta{font-size:11px;color:#4b5563;margin-top:4px;display:flex;gap:12px;}
+.chat-msg-bubble{max-width:75%;padding:8px 12px;border-radius:12px;font-size:13px;margin-bottom:8px;word-wrap:break-word;line-height:1.4;}
+.chat-msg-bubble.from-a{background:#1e293b;color:#e2e8f0;border-bottom-left-radius:4px;align-self:flex-start;}
+.chat-msg-bubble.from-b{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;border-bottom-right-radius:4px;align-self:flex-end;margin-left:auto;}
+.chat-msg-bubble img{max-width:200px;max-height:200px;border-radius:8px;display:block;margin-bottom:4px;}
+.chat-msg-time{font-size:10px;opacity:.6;margin-top:3px;}
+.chat-thread{display:flex;flex-direction:column;padding:14px;background:#0a0a0f;border-radius:12px;max-height:60vh;overflow-y:auto;margin-bottom:14px;}
+.chat-msg-who{font-size:10px;opacity:.7;font-weight:bold;margin-bottom:2px;}
+.ban-reason-box{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;color:#b91c1c;font-size:13px;line-height:1.5;margin-bottom:14px;font-weight:600;}
+.block-row{background:#0a0a0f;border:1px solid #262636;border-left:4px solid #8b5cf6;border-radius:14px;padding:14px;margin-bottom:10px;}
+.block-row-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.block-parties{display:flex;align-items:center;gap:10px;flex:1;min-width:0;flex-wrap:wrap;}
+.block-person{display:flex;align-items:center;gap:8px;min-width:0;}
+.block-person-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:13px;overflow:hidden;flex-shrink:0;}
+.block-person-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.block-person-info{min-width:0;}
+.block-person-name{font-size:13px;font-weight:bold;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.block-person-uid{font-size:10.5px;color:#8b8b9c;font-family:monospace;margin-top:1px;}
+.block-arrow{color:var(--err);font-size:18px;font-weight:bold;flex-shrink:0;}
+.block-meta{font-size:11px;color:#4b5563;margin-top:8px;}
+.ov-section-title{font-size:16px;font-weight:900;color:#fff;margin:24px 0 14px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:2px solid #262636;}
+.ov-section-title .ov-count{background:#262636;color:#e2e8f0;font-size:12px;padding:3px 10px;border-radius:10px;font-weight:900;}
+.ov-section-title .ov-dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);}
+/* NEW: Premium Control */
+.pc-row{display:flex;align-items:center;gap:14px;background:#16161f;border:1px solid #262636;border-radius:14px;padding:14px 16px;margin-bottom:10px;transition:all .2s;}
+.pc-row.off{opacity:.55;}
+.pc-row-info{flex:1;min-width:0;}
+.pc-row-title{font-size:14.5px;font-weight:900;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pc-row-desc{font-size:12px;color:#8b8b9c;line-height:1.4;}
+.pc-row-meta{font-size:11px;color:#4b5563;margin-top:4px;font-family:monospace;}
+.pc-row-price{font-size:14px;font-weight:900;color:var(--gold);flex-shrink:0;}
+.pc-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#eef2ff,#e0e7ff);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;color:#4f46e5;}
+.pc-toggle{position:relative;width:52px;height:28px;flex-shrink:0;cursor:pointer;}
+.pc-toggle input{opacity:0;width:0;height:0;}
+.pc-toggle .pc-slider{position:absolute;inset:0;background:#4b5563;border-radius:28px;transition:.3s;}
+.pc-toggle .pc-slider::before{content:"";position:absolute;height:22px;width:22px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s;}
+.pc-toggle input:checked + .pc-slider{background:var(--ok);}
+.pc-toggle input:checked + .pc-slider::before{transform:translateX(24px);}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+<div class="login-card">
+<div class="login-title">Snap Plex <span style="color:var(--gold)">Admin</span></div>
+<div class="login-sub">Login to admin panel</div>
+<div class="field"><label>Admin Email</label><input type="email" id="adminEmail" placeholder="admin@example.com" autocomplete="username"></div>
+<div class="field"><label>Password</label><input type="password" id="adminPass" placeholder="••••••••" autocomplete="current-password"></div>
+<button class="btn btn-primary" id="loginBtn" style="width:100%">LOGIN</button>
+<div class="msg" id="loginMsg"></div>
+</div>
+</div>
+
+<div id="adminPanel">
+<div class="topbar">
+<div class="topbar-title">Snap Plex <span>Admin</span></div>
+<div style="display:flex;align-items:center;">
+<span class="topbar-user" id="adminUserLabel"></span>
+<button class="btn btn-ghost btn-sm" id="logoutBtn">Logout</button>
+</div>
+</div>
+
+<div class="tabs">
+<button class="tab active" data-tab="dashboard">📊 Dashboard</button>
+<button class="tab" data-tab="premium-control">🎛️ Premium Control</button>
+<button class="tab" data-tab="chats">💬 Live Chats</button>
+<button class="tab" data-tab="plans">⭐ Plans</button>
+<button class="tab" data-tab="features">🎨 Features</button>
+<button class="tab" data-tab="payments">💰 Payments</button>
+<button class="tab" data-tab="users">👥 Users</button>
+<button class="tab" data-tab="reports">🚩 Reports</button>
+<button class="tab" data-tab="banned">🚫 Banned</button>
+<button class="tab" data-tab="blocks">🔒 Blocks</button>
+<button class="tab" data-tab="settings">⚙️ Settings</button>
+</div>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="tab-content active" id="tab-dashboard">
+<div class="section-header"><div><h2>Dashboard</h2><p>সব গুরুত্বপূর্ণ তথ্য একসাথে</p></div></div>
+<div class="stat-grid">
+<div class="stat-card"><div class="num" id="statPending">0</div><div class="lbl">Pending Payments</div></div>
+<div class="stat-card"><div class="num" id="statApproved">0</div><div class="lbl">Approved Payments</div></div>
+<div class="stat-card"><div class="num" id="statPlans">0</div><div class="lbl">Active Plans</div></div>
+<div class="stat-card"><div class="num" id="statFeatures">0</div><div class="lbl">Active Features</div></div>
+<div class="stat-card"><div class="num" id="statRevenue">৳0</div><div class="lbl">Total Revenue</div></div>
+<div class="stat-card"><div class="num" id="statUsers">0</div><div class="lbl">Total Users</div></div>
+<div class="stat-card"><div class="num" id="statPremium">0</div><div class="lbl">Premium Users</div></div>
+<div class="stat-card"><div class="num" id="statReports">0</div><div class="lbl">Pending Reports</div></div>
+<div class="stat-card"><div class="num" id="statBanned">0</div><div class="lbl">Banned Users</div></div>
+<div class="stat-card"><div class="num" id="statBlocks">0</div><div class="lbl">Total Blocks</div></div>
+<div class="stat-card"><div class="num" id="statMessages">0</div><div class="lbl">Total Messages</div></div>
+</div>
+<div class="ov-section-title"><span class="ov-dot"></span>✅ চলমান প্ল্যানসমূহ (Active Plans) <span class="ov-count" id="activePlansCount">0</span></div>
+<div id="activePlansOverview"></div>
+<div class="ov-section-title"><span class="ov-dot"></span>✅ চলমান প্রিমিয়াম ফিচারসমূহ (Active Features) <span class="ov-count" id="activeFeaturesCount">0</span></div>
+<div id="activeFeaturesOverview"></div>
+</div>
+
+<!-- PREMIUM CONTROL (NEW) -->
+<div class="tab-content" id="tab-premium-control">
+<div class="section-header">
+<div><h2>🎛️ Premium Control Center</h2><p>এখানে সব প্রিমিয়াম ফিচার ও প্ল্যান একসাথে ON/OFF করুন — সবুজ মানে চালু, ধূসর মানে বন্ধ</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshPremCtrlBtn">🔄 Refresh</button>
+</div>
+<div class="ov-section-title"><span class="ov-dot"></span>⭐ সব প্রিমিয়াম ফিচার <span class="ov-count" id="pcFeaturesCount">0</span></div>
+<div id="pcFeaturesList"></div>
+<div class="ov-section-title" style="margin-top:28px;"><span class="ov-dot"></span>💎 সব প্রিমিয়াম প্ল্যান <span class="ov-count" id="pcPlansCount">0</span></div>
+<div id="pcPlansList"></div>
+</div>
+
+<!-- CHATS -->
+<div class="tab-content" id="tab-chats">
+<div class="section-header">
+<div><h2>💬 Live Chats</h2><p>কে কাকে কখন মেসেজ দিচ্ছে — সব কিছু এখানে দেখুন</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshChatsBtn">🔄 Refresh</button>
+</div>
+<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+<input type="text" id="chatSearchInput" placeholder="🔍 Search by user name or Plex UID..." style="flex:1;min-width:200px;padding:12px;background:#16161f;border:1px solid #262636;border-radius:10px;color:#fff;outline:none;">
+<button class="btn btn-primary" id="chatSearchBtn">Search</button>
+<button class="btn btn-ghost" id="chatClearBtn">Clear</button>
+</div>
+<div id="chatsList"></div>
+</div>
+
+<!-- PLANS -->
+<div class="tab-content" id="tab-plans">
+<div class="section-header">
+<div><h2>⭐ Premium Plans</h2><p>প্ল্যান বানান যা ইউজার সরাসরি কিনতে পারবে</p></div>
+<button class="btn btn-primary" id="addPlanBtn">+ Add Plan</button>
+</div>
+<div class="card-grid" id="plansGrid"></div>
+</div>
+
+<!-- FEATURES -->
+<div class="tab-content" id="tab-features">
+<div class="section-header">
+<div><h2>🎨 Premium Features</h2><p>প্রতিটি ফিচারের আলাদা দাম ও প্রিভিউ ছবি</p></div>
+<button class="btn btn-primary" id="addFeatureBtn">+ Add Feature</button>
+</div>
+<div class="card-grid" id="featuresGrid"></div>
+</div>
+
+<!-- PAYMENTS -->
+<div class="tab-content" id="tab-payments">
+<div class="section-header">
+<div><h2>💰 Payments</h2><p>পেমেন্ট Approve বা Reject করুন</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshPaymentsBtn">🔄 Refresh</button>
+</div>
+<div class="filter-tabs">
+<button class="btn btn-ghost btn-sm filter-pay active" data-filter="all">All</button>
+<button class="btn btn-ghost btn-sm filter-pay" data-filter="pending">Pending</button>
+<button class="btn btn-ghost btn-sm filter-pay" data-filter="approved">Approved</button>
+<button class="btn btn-ghost btn-sm filter-pay" data-filter="rejected">Rejected</button>
+</div>
+<div id="paymentsList"></div>
+</div>
+
+<!-- USERS -->
+<div class="tab-content" id="tab-users">
+<div class="section-header">
+<div><h2>👥 Users</h2><p>ইউজার খোঁজ, প্রিমিয়াম, ব্যান, ব্লক</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshUsersBtn">🔄 Refresh All</button>
+</div>
+<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+<input type="text" id="userSearchInput" placeholder="Search by UID, name or email..." style="flex:1;min-width:200px;padding:12px;background:#16161f;border:1px solid #262636;border-radius:10px;color:#fff;outline:none;">
+<button class="btn btn-primary" id="userSearchBtn">Search</button>
+<button class="btn btn-ghost" id="userClearBtn">Clear</button>
+</div>
+<div id="usersList"></div>
+</div>
+
+<!-- REPORTS -->
+<div class="tab-content" id="tab-reports">
+<div class="section-header">
+<div><h2>🚩 Reports</h2><p>ইউজার রিপোর্ট দেখুন, ব্যান করুন</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshReportsBtn">🔄 Refresh</button>
+</div>
+<div class="filter-tabs">
+<button class="btn btn-ghost btn-sm filter-rep active" data-filter="all">All</button>
+<button class="btn btn-ghost btn-sm filter-rep" data-filter="pending">Pending</button>
+<button class="btn btn-ghost btn-sm filter-rep" data-filter="resolved">Resolved</button>
+</div>
+<div id="reportsList"></div>
+</div>
+
+<!-- BANNED -->
+<div class="tab-content" id="tab-banned">
+<div class="section-header">
+<div><h2>🚫 Banned Users</h2><p>ব্যান করা সব ইউজার এখানে</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshBannedBtn">🔄 Refresh</button>
+</div>
+<div id="bannedList"></div>
+</div>
+
+<!-- BLOCKS -->
+<div class="tab-content" id="tab-blocks">
+<div class="section-header">
+<div><h2>🔒 Blocks Management</h2><p>কে কাকে ব্লক করেছে — সব দেখুন ও Unblock করুন</p></div>
+<button class="btn btn-ghost btn-sm" id="refreshBlocksBtn">🔄 Refresh</button>
+</div>
+<div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:20px;">
+<div class="stat-card"><div class="num" id="statBlocksTotal">0</div><div class="lbl">Total Block Relations</div></div>
+<div class="stat-card"><div class="num" id="statBlockers">0</div><div class="lbl">Users Who Blocked</div></div>
+<div class="stat-card"><div class="num" id="statBlocked">0</div><div class="lbl">Users Who Got Blocked</div></div>
+</div>
+<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+<input type="text" id="blockSearchInput" placeholder="🔍 Search by name or Plex UID (blocker or blocked)..." style="flex:1;min-width:200px;padding:12px;background:#16161f;border:1px solid #262636;border-radius:10px;color:#fff;outline:none;">
+<button class="btn btn-primary" id="blockSearchBtn">Search</button>
+<button class="btn btn-ghost" id="blockClearBtn">Clear</button>
+</div>
+<div class="filter-tabs">
+<button class="btn btn-ghost btn-sm filter-block active" data-filter="all">All Blocks</button>
+<button class="btn btn-ghost btn-sm filter-block" data-filter="recent">Recent (7 days)</button>
+<button class="btn btn-ghost btn-sm filter-block" data-filter="older">Older</button>
+</div>
+<div id="blocksList"></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="tab-content" id="tab-settings">
+<div class="section-header"><div><h2>⚙️ Settings</h2><p>প্রিমিয়াম সিস্টেমের কনফিগারেশন</p></div></div>
+<div class="card" style="max-width:520px;">
+<div class="field"><label>Currency Symbol</label><input type="text" id="cfgCurrency" value="৳" maxlength="3"></div>
+<div class="field"><label>bKash Number</label><input type="text" id="cfgBkash" placeholder="01XXXXXXXXX"></div>
+<div class="field"><label>Nagad Number</label><input type="text" id="cfgNagad" placeholder="01XXXXXXXXX"></div>
+<div class="field"><label>Support Plex UID</label><input type="text" id="cfgSupportUid" placeholder="GCARCYMW"></div>
+<button class="btn btn-primary" id="saveSettingsBtn" style="width:100%">SAVE SETTINGS</button>
+<div class="msg" id="settingsMsg"></div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- PLAN MODAL -->
+<div class="modal" id="planModal">
+<div class="modal-card">
+<div class="modal-title" id="planModalTitle">Add Plan</div>
+<input type="hidden" id="planId">
+<div class="row-2">
+<div class="field"><label>Plan Name</label><input type="text" id="planName" placeholder="Basic"></div>
+<div class="field"><label>Badge Label</label><input type="text" id="planBadge" placeholder="PRO"></div>
+</div>
+<div class="row-3">
+<div class="field"><label>Price</label><input type="number" id="planPrice" placeholder="150"></div>
+<div class="field"><label>Days</label><input type="number" id="planDays" placeholder="30"></div>
+<div class="field"><label>Badge Color</label><input type="text" id="planBadgeColor" placeholder="#4f46e5"></div>
+</div>
+<div class="field"><label>Description (optional)</label><textarea id="planDesc" rows="2" placeholder="Best value for beginners"></textarea></div>
+<div class="field"><label>Included Features</label><div id="planFeaturesChecklist" style="max-height:180px;overflow-y:auto;background:#0a0a0f;border-radius:10px;padding:8px;"></div></div>
+<div class="check-row"><input type="checkbox" id="planEnabled" checked><label for="planEnabled">Enabled</label></div>
+<div class="modal-actions">
+<button class="btn btn-ghost" id="cancelPlanBtn">Cancel</button>
+<button class="btn btn-primary" id="savePlanBtn">Save</button>
+</div>
+</div>
+</div>
+
+<!-- FEATURE MODAL -->
+<div class="modal" id="featureModal">
+<div class="modal-card">
+<div class="modal-title" id="featureModalTitle">Add Feature</div>
+<input type="hidden" id="featId">
+<div class="row-2">
+<div class="field"><label>Feature Title</label><input type="text" id="featTitle" placeholder="PRO Badge"></div>
+<div class="field"><label>Price</label><input type="number" id="featPrice" placeholder="50"></div>
+</div>
+<div class="field"><label>Short Description</label><input type="text" id="featDesc" placeholder="Show badge next to your name"></div>
+<div class="field"><label>Preview Image</label></div>
+<div class="img-preview-box" id="featImgPreview">No image selected</div>
+<div class="row-2">
+<div class="field"><label>Image URL</label><input type="text" id="featImgUrl" placeholder="https://i.imgur.com/xxx.jpg"></div>
+<div class="field"><label>Or Upload Image</label><input type="file" id="featImgFile" accept="image/*"></div>
+</div>
+<div class="check-row"><input type="checkbox" id="featEnabled" checked><label for="featEnabled">Enabled</label></div>
+<div class="modal-actions">
+<button class="btn btn-ghost" id="cancelFeatureBtn">Cancel</button>
+<button class="btn btn-primary" id="saveFeatureBtn">Save</button>
+</div>
+</div>
+</div>
+
+<!-- USER DETAIL MODAL -->
+<div class="modal" id="userDetailModal">
+<div class="modal-card">
+<div class="modal-title">User Details</div>
+<div id="userDetailBody"></div>
+<div class="modal-actions">
+<button class="btn btn-ghost" id="closeUserDetailBtn">Close</button>
+</div>
+</div>
+</div>
+
+<!-- CHAT VIEW MODAL -->
+<div class="modal" id="chatViewModal">
+<div class="modal-card wide">
+<div class="modal-title" id="chatViewTitle">Conversation</div>
+<div id="chatViewInfo" style="font-size:12px;color:#8b8b9c;margin-bottom:12px;"></div>
+<div class="chat-thread" id="chatThread"></div>
+<div class="modal-actions">
+<button class="btn btn-ghost" id="closeChatViewBtn">Close</button>
+</div>
+</div>
+</div>
+
+<!-- BAN MODAL -->
+<div class="modal" id="banModal">
+<div class="modal-card">
+<div class="modal-title" id="banModalTitle">Ban User</div>
+<input type="hidden" id="banUserId">
+<div id="banUserInfo" style="text-align:center;margin-bottom:16px;"></div>
+<div class="ban-reason-box" id="banWarning">⚠️ এই ইউজার লগইন করতে পারবে না যতক্ষণ না ব্যান শেষ হয়।</div>
+<div class="field"><label>Ban Reason</label><textarea id="banReasonInput" rows="3" placeholder="e.g. Harassment, Spam..."></textarea></div>
+<div class="row-2">
+<div class="field"><label>Duration</label>
+<select id="banDuration">
+<option value="1">1 Day</option>
+<option value="3">3 Days</option>
+<option value="7" selected>7 Days</option>
+<option value="30">30 Days</option>
+<option value="90">90 Days</option>
+<option value="3650">10 Years (Permanent)</option>
+</select>
+</div>
+<div class="field"><label>&nbsp;</label>
+<button class="btn btn-danger" id="confirmBanBtn" style="width:100%">🚫 BAN USER</button>
+</div>
+</div>
+<div class="modal-actions">
+<button class="btn btn-ghost" id="cancelBanBtn">Cancel</button>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// @ts-nocheck
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, query, where, onSnapshot, serverTimestamp, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig={apiKey:"AIzaSyALdOqkxcPk9fu6qJ57t851XDxb45kxWlM",authDomain:"the-black-chat.firebaseapp.com",projectId:"the-black-chat",storageBucket:"the-black-chat.firebasestorage.app",messagingSenderId:"31136382804",appId:"1:31136382804:web:541d55b14e5d98f6f592c1"};
+
+const ADMIN_PLEX_UIDS = ["GCARCYMW"];
+
+const DEFAULT_FEATURES = [
+  {id:"badge",title:"PRO Badge",desc:"Show a premium badge next to your name",price:50,enabled:true,order:1},
+  {id:"ring",title:"Golden Avatar Ring",desc:"Golden ring around your profile photo",price:80,enabled:true,order:2},
+  {id:"hd",title:"HD Photo Upload",desc:"Send high-resolution photos (1400px)",price:60,enabled:true,order:3},
+  {id:"themes",title:"Chat Themes",desc:"7 exclusive chat backgrounds & bubble styles",price:100,enabled:true,order:4},
+  {id:"lock",title:"App Lock (PIN)",desc:"Lock app with a 4-digit PIN",price:120,enabled:true,order:5},
+  {id:"star",title:"Starred Messages",desc:"Star & save favorite messages",price:70,enabled:true,order:6},
+  {id:"edit",title:"Edit Messages",desc:"Edit sent messages within 15 minutes",price:90,enabled:true,order:7},
+  {id:"invisible",title:"Invisible Mode",desc:"Hide online status & read receipts",price:150,enabled:true,order:8},
+  {id:"pin20",title:"Pin 20 Chats",desc:"Pin up to 20 chats (free: 3)",price:60,enabled:true,order:9},
+  {id:"premium-emoji",title:"Premium Reactions",desc:"5 exclusive reaction emojis",price:80,enabled:true,order:10},
+  {id:"premium-icon",title:"Premium App Icon",desc:"9 exclusive app icon styles",price:70,enabled:true,order:11}
+];
+
+const DEFAULT_PLANS = [
+  {id:"basic",name:"Basic",price:150,days:30,badge:"PRO",badgeColor:"#f59e0b",features:["badge","themes"],enabled:true,order:1},
+  {id:"pro",name:"Pro",price:300,days:30,badge:"PRO",badgeColor:"#f59e0b",features:["badge","ring","hd","themes","pin20","invisible"],enabled:true,order:2},
+  {id:"vip",name:"VIP",price:500,days:30,badge:"VIP",badgeColor:"#dc2626",features:["badge","ring","hd","themes","pin20","invisible","premium-emoji","edit"],enabled:true,order:3},
+  {id:"elite",name:"Elite",price:900,days:90,badge:"ELITE",badgeColor:"#8b5cf6",features:["badge","ring","hd","themes","lock","star","edit","invisible","pin20","premium-emoji","premium-icon"],enabled:true,order:4}
+];
+
+const ICON_MAP = {
+  "badge":"⭐","ring":"💍","hd":"📁","themes":"🎨","lock":"🔒",
+  "star":"⭐","edit":"✏️","invisible":"👻","pin20":"📌",
+  "premium-emoji":"😀","premium-icon":"📱"
+};
+
+let app,auth,db;
+let premiumConfig={currency:"৳",bkash:"01812438007",nagad:"01812438007",supportUid:"GCARCYMW",plans:[],features:[]};
+let plans=[],features=[],payments=[],reports=[],allUsers=[],allMessages=[],conversations=[],allBlocks=[];
+let paymentFilter="all",reportFilter="all",blockFilter="all";
+let currentAdminUID=null,currentAdminPlex="";
+
+try{app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}catch(e){console.error(e);}
+
+function $(id){return document.getElementById(id);}
+function showToast(msg,type){const t=$("toast");t.innerText=msg;t.className="toast show "+(type||"");setTimeout(function(){t.className="toast";},2200);}
+function escapeHtml(s){return String(s||"").replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];});}
+function genId(){return "id_"+Date.now().toString(36)+Math.random().toString(36).substr(2,6);}
+function readFileAsDataUrl(f){return new Promise(function(res,rej){const r=new FileReader();r.onload=function(e){res(e.target.result);};r.onerror=rej;r.readAsDataURL(f);});}
+function loadImage(s){return new Promise(function(res,rej){const i=new Image();i.onload=function(){res(i);};i.onerror=rej;i.src=s;});}
+async function compressImage(f,max,q){const o=await readFileAsDataUrl(f),img=await loadImage(o);let w=img.width,h=img.height;if(w>h){if(w>max){h=Math.round(h*(max/w));w=max;}}else{if(h>max){w=Math.round(w*(max/h));h=max;}}const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(img,0,0,w,h);let d=c.toDataURL("image/jpeg",q);let qq=q;while(d.length>400000&&qq>0.3){qq-=0.05;d=c.toDataURL("image/jpeg",qq);}return d;}
+
+onAuthStateChanged(auth,async function(u){
+  if(!u){showLogin();return;}
+  try{
+    const s=await getDoc(doc(db,"users",u.uid));
+    const plex=s.exists()?(s.data().plexUID||""):"";
+    if(!ADMIN_PLEX_UIDS.includes(plex)){$("loginMsg").innerText="Access denied. Your UID: "+plex;await signOut(auth);showLogin();return;}
+    currentAdminUID=u.uid;currentAdminPlex=plex;
+    $("adminUserLabel").innerText="@"+plex;
+    await loadConfig();
+    showAdmin();
+    loadPlans();loadFeatures();loadPayments();loadReports();loadAllUsers();loadChats();loadBannedUsers();loadBlocks();populateSettings();
+    renderPremiumControl();
+  }catch(e){console.error(e);showLogin();}
+});
+
+$("loginBtn").onclick=async function(){
+  const em=$("adminEmail").value.trim(),pw=$("adminPass").value;
+  const m=$("loginMsg");m.innerText="";
+  if(!em||!pw){m.innerText="Email & password required";return;}
+  const b=this;b.disabled=true;b.innerText="LOGGING IN...";
+  try{await signInWithEmailAndPassword(auth,em,pw);}catch(e){m.innerText=e.code==="auth/invalid-credential"?"Incorrect credentials":(e.message||"Failed");}finally{b.disabled=false;b.innerText="LOGIN";}
+};
+$("logoutBtn").onclick=async function(){await signOut(auth);showLogin();};
+function showLogin(){$("loginScreen").classList.remove("hidden");$("adminPanel").style.display="none";$("adminEmail").value="";$("adminPass").value="";$("loginMsg").innerText="";}
+function showAdmin(){$("loginScreen").classList.add("hidden");$("adminPanel").style.display="flex";}
+
+async function loadConfig(){
+  try{
+    const s=await getDoc(doc(db,"settings","premiumConfig"));
+    if(s.exists()){
+      const d=s.data();
+      premiumConfig.currency=d.currency||"৳";
+      premiumConfig.bkash=d.bkash||"01812438007";
+      premiumConfig.nagad=d.nagad||"01812438007";
+      premiumConfig.supportUid=d.supportUid||"GCARCYMW";
+      const hasFeatures=Array.isArray(d.features)&&d.features.length>0;
+      const hasPlans=Array.isArray(d.plans)&&d.plans.length>0;
+      features=hasFeatures?d.features:DEFAULT_FEATURES.slice();
+      plans=hasPlans?d.plans:DEFAULT_PLANS.slice();
+      if(!hasFeatures||!hasPlans){
+        premiumConfig.plans=plans;premiumConfig.features=features;
+        await setDoc(doc(db,"settings","premiumConfig"),premiumConfig,{merge:true});
+      }
+    }else{
+      features=DEFAULT_FEATURES.slice();
+      plans=DEFAULT_PLANS.slice();
+      premiumConfig.plans=plans;premiumConfig.features=features;
+      await setDoc(doc(db,"settings","premiumConfig"),premiumConfig,{merge:true});
+    }
+  }catch(e){console.error(e);features=DEFAULT_FEATURES.slice();plans=DEFAULT_PLANS.slice();}
+}
+async function saveConfig(){premiumConfig.plans=plans;premiumConfig.features=features;await setDoc(doc(db,"settings","premiumConfig"),premiumConfig,{merge:true});}
+
+document.querySelectorAll(".tab").forEach(function(t){
+  t.onclick=function(){
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("active");});
+    document.querySelectorAll(".tab-content").forEach(function(x){x.classList.remove("active");});
+    this.classList.add("active");$("tab-"+this.dataset.tab).classList.add("active");
+    if(this.dataset.tab==="chats")loadChats();
+    if(this.dataset.tab==="blocks")loadBlocks();
+    if(this.dataset.tab==="premium-control")renderPremiumControl();
+  };
+});
+
+/* ============ NEW: PREMIUM CONTROL CENTER ============ */
+function renderPremiumControl(){
+  const fl=$("pcFeaturesList"),pl=$("pcPlansList");
+  if(!fl||!pl)return;
+  const sortedF=features.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+  const sortedP=plans.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+  $("pcFeaturesCount").innerText=sortedF.length;
+  $("pcPlansCount").innerText=sortedP.length;
+  
+  if(!sortedF.length){fl.innerHTML='<div class="empty">No features</div>';}
+  else{
+    fl.innerHTML=sortedF.map(function(f){
+      const en=f.enabled!==false;
+      const icon=ICON_MAP[f.id]||"✨";
+      return '<div class="pc-row'+(en?'':' off')+'">'+
+        '<div class="pc-icon">'+icon+'</div>'+
+        '<div class="pc-row-info">'+
+          '<div class="pc-row-title">'+escapeHtml(f.title)+' <span class="badge '+(en?'badge-green':'badge-red')+'">'+(en?'ON':'OFF')+'</span></div>'+
+          '<div class="pc-row-desc">'+escapeHtml(f.desc||'')+'</div>'+
+          '<div class="pc-row-meta">ID: '+escapeHtml(f.id)+'</div>'+
+        '</div>'+
+        '<div class="pc-row-price">৳'+(f.price||0)+'</div>'+
+        '<label class="pc-toggle"><input type="checkbox" '+(en?'checked':'')+' data-feat-toggle="'+f.id+'"><span class="pc-slider"></span></label>'+
+      '</div>';
+    }).join('');
+  }
+  if(!sortedP.length){pl.innerHTML='<div class="empty">No plans</div>';}
+  else{
+    pl.innerHTML=sortedP.map(function(p){
+      const en=p.enabled!==false;
+      const bc=p.badgeColor||'#4f46e5';
+      return '<div class="pc-row'+(en?'':' off')+'">'+
+        '<div class="pc-icon" style="background:'+bc+'22;color:'+bc+';">🎁</div>'+
+        '<div class="pc-row-info">'+
+          '<div class="pc-row-title">'+escapeHtml(p.name)+' <span class="badge" style="background:'+bc+';color:#fff;">'+escapeHtml(p.badge||'PRO')+'</span> <span class="badge '+(en?'badge-green':'badge-red')+'">'+(en?'ON':'OFF')+'</span></div>'+
+          '<div class="pc-row-desc">'+escapeHtml(p.description||'')+' • '+((p.features||[]).length)+' features</div>'+
+          '<div class="pc-row-meta">ID: '+escapeHtml(p.id)+' • '+p.days+' days</div>'+
+        '</div>'+
+        '<div class="pc-row-price">৳'+(p.price||0)+'</div>'+
+        '<label class="pc-toggle"><input type="checkbox" '+(en?'checked':'')+' data-plan-toggle="'+p.id+'"><span class="pc-slider"></span></label>'+
+      '</div>';
+    }).join('');
+  }
+  
+  fl.querySelectorAll("[data-feat-toggle]").forEach(function(cb){
+    cb.onchange=async function(){
+      const fid=this.dataset.featToggle;const f=features.find(function(x){return x.id===fid;});
+      if(!f)return;f.enabled=this.checked;
+      await saveConfig();
+      showToast("Feature "+(this.checked?"✅ ON":"⛔ OFF")+": "+f.title,this.checked?"ok":"err");
+      renderPremiumControl();renderFeatures();renderPlans();updateStats();renderActiveOverview();
+    };
+  });
+  pl.querySelectorAll("[data-plan-toggle]").forEach(function(cb){
+    cb.onchange=async function(){
+      const pid=this.dataset.planToggle;const p=plans.find(function(x){return x.id===pid;});
+      if(!p)return;p.enabled=this.checked;
+      await saveConfig();
+      showToast("Plan "+(this.checked?"✅ ON":"⛔ OFF")+": "+p.name,this.checked?"ok":"err");
+      renderPremiumControl();renderPlans();renderFeatures();updateStats();renderActiveOverview();
+    };
+  });
+}
+$("refreshPremCtrlBtn").onclick=function(){loadConfig().then(function(){renderPremiumControl();renderPlans();renderFeatures();renderActiveOverview();updateStats();});};
+
+/* ============ ACTIVE OVERVIEW ============ */
+function renderActiveOverview(){
+  const ap=$("activePlansOverview"),af=$("activeFeaturesOverview");
+  if(!ap||!af)return;
+  const activePlans=plans.filter(function(p){return p.enabled!==false;}).sort(function(a,b){return (a.order||0)-(b.order||0);});
+  const activeFeatures=features.filter(function(f){return f.enabled!==false;}).sort(function(a,b){return (a.order||0)-(b.order||0);});
+  $("activePlansCount").innerText=activePlans.length;
+  $("activeFeaturesCount").innerText=activeFeatures.length;
+  if(!activePlans.length){ap.innerHTML='<div class="empty" style="padding:24px;background:#16161f;border-radius:14px;border:1px dashed #262636;">এখন কোনো প্ল্যান চালু নেই।</div>';}
+  else{ap.innerHTML='<div class="card-grid">'+activePlans.map(function(p){
+    const feats=(p.features||[]).map(function(fid){const f=features.find(function(x){return x.id===fid;});return f?escapeHtml(f.title):escapeHtml(fid);});
+    return '<div class="card plan-card"><div class="card-title">'+escapeHtml(p.name)+' <span class="badge" style="background:'+(p.badgeColor||'#4f46e5')+';color:#fff;">'+escapeHtml(p.badge||'PRO')+'</span> <span class="badge badge-green">✅ LIVE</span></div><div class="card-sub">'+escapeHtml(p.description||'')+'</div><div class="plan-meta"><div><b>'+premiumConfig.currency+(p.price||0)+'</b><div style="font-size:11px;color:#8b8b9c;">Price</div></div><div><b>'+(p.days||0)+'d</b><div style="font-size:11px;color:#8b8b9c;">Duration</div></div><div><b>'+feats.length+'</b><div style="font-size:11px;color:#8b8b9c;">Features</div></div></div><div class="feature-list">'+(feats.length?feats.map(function(f){return '<div>'+f+'</div>';}).join(''):'<div style="color:#8b8b9c;">No features attached</div>')+'</div></div>';
+  }).join('')+'</div>';}
+  if(!activeFeatures.length){af.innerHTML='<div class="empty" style="padding:24px;background:#16161f;border-radius:14px;border:1px dashed #262636;">এখন কোনো প্রিমিয়াম ফিচার চালু নেই।</div>';}
+  else{af.innerHTML='<div class="card-grid">'+activeFeatures.map(function(f){
+    const img=f.imageUrl||f.imageBase64||'';
+    return '<div class="card feature-card">'+(img?'<img class="preview-img" src="'+img+'" alt="">':'<div class="preview-img" style="display:flex;align-items:center;justify-content:center;color:#4b5563;font-size:12px;">No image</div>')+'<div class="card-title">'+escapeHtml(f.title)+' <span class="badge badge-green">✅ LIVE</span></div><div class="card-sub">'+escapeHtml(f.desc||'')+'</div><div class="plan-meta"><div><b>'+premiumConfig.currency+(f.price||0)+'</b><div style="font-size:11px;color:#8b8b9c;">Price</div></div></div></div>';
+  }).join('')+'</div>';}
+}
+
+/* ============ PLANS ============ */
+$("addPlanBtn").onclick=function(){openPlanModal(null);};
+function renderPlans(){
+  const grid=$("plansGrid");grid.innerHTML="";
+  if(!plans.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1;">No plans yet</div>';renderActiveOverview();return;}
+  const sorted=plans.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+  sorted.forEach(function(p){
+    const card=document.createElement("div");card.className="card plan-card";
+    const featureNames=(p.features||[]).map(function(fid){const f=features.find(function(x){return x.id===fid;});return f?escapeHtml(f.title):escapeHtml(fid);});
+    card.innerHTML='<div class="card-title">'+escapeHtml(p.name)+' <span class="badge" style="background:'+(p.badgeColor||"#4f46e5")+';color:#fff;">'+escapeHtml(p.badge||"PRO")+'</span>'+(p.enabled===false?' <span class="badge badge-red">DISABLED</span>':' <span class="badge badge-green">LIVE</span>')+'</div><div class="card-sub">'+escapeHtml(p.description||"")+'</div><div class="plan-meta"><div><b>'+premiumConfig.currency+p.price+'</b><div style="font-size:11px;color:#8b8b9c;">Price</div></div><div><b>'+p.days+'d</b><div style="font-size:11px;color:#8b8b9c;">Duration</div></div></div><div class="feature-list">'+featureNames.map(function(f){return '<div>'+f+'</div>';}).join("")+'</div><div class="card-actions"><button class="btn btn-ghost btn-sm" data-edit="'+p.id+'">✏️ Edit</button><button class="btn btn-ghost btn-sm" data-toggle="'+p.id+'">'+(p.enabled===false?"Enable":"Disable")+'</button><button class="btn btn-danger btn-sm" data-del="'+p.id+'">🗑 Delete</button></div>';
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){openPlanModal(plans.find(function(p){return p.id===b.dataset.edit;}));};});
+  grid.querySelectorAll("[data-toggle]").forEach(function(b){b.onclick=async function(){const p=plans.find(function(x){return x.id===b.dataset.toggle;});if(!p)return;p.enabled=p.enabled===false;await saveConfig();renderPlans();updateStats();renderActiveOverview();renderPremiumControl();showToast("Updated","ok");};});
+  grid.querySelectorAll("[data-del]").forEach(function(b){b.onclick=async function(){if(!confirm("Delete this plan?"))return;plans=plans.filter(function(x){return x.id!==b.dataset.del;});await saveConfig();renderPlans();updateStats();renderActiveOverview();renderPremiumControl();showToast("Deleted","ok");};});
+  renderActiveOverview();
+}
+function openPlanModal(plan){
+  $("planModalTitle").innerText=plan?"Edit Plan":"Add Plan";
+  $("planId").value=plan?plan.id:"";
+  $("planName").value=plan?plan.name:"";
+  $("planBadge").value=plan?(plan.badge||"PRO"):"PRO";
+  $("planBadgeColor").value=plan?(plan.badgeColor||"#4f46e5"):"#4f46e5";
+  $("planPrice").value=plan?plan.price:150;
+  $("planDays").value=plan?plan.days:30;
+  $("planDesc").value=plan?(plan.description||""):"";
+  $("planEnabled").checked=plan?plan.enabled!==false:true;
+  const cl=$("planFeaturesChecklist");cl.innerHTML="";
+  if(!features.length){cl.innerHTML='<div style="color:#8b8b9c;font-size:12px;padding:8px;">First add some features.</div>';}
+  features.forEach(function(f){const chk=document.createElement("label");chk.className="check-row";chk.style.margin="0 0 6px 0";chk.innerHTML='<input type="checkbox" value="'+f.id+'" '+(plan&&plan.features&&plan.features.includes(f.id)?"checked":"")+'><label style="margin:0;padding:0;color:#e2e8f0;">'+escapeHtml(f.title)+'</label>';chk.querySelector("input").addEventListener("click",function(e){e.stopPropagation();});cl.appendChild(chk);});
+  $("planModal").classList.add("active");
+}
+$("cancelPlanBtn").onclick=function(){$("planModal").classList.remove("active");};
+$("planModal").onclick=function(e){if(e.target===this)this.classList.remove("active");};
+$("savePlanBtn").onclick=async function(){
+  const name=$("planName").value.trim(),price=parseFloat($("planPrice").value)||0,days=parseInt($("planDays").value)||0;
+  if(!name||price<=0||days<=0){showToast("Fill all required fields","err");return;}
+  const featIds=[];$("planFeaturesChecklist").querySelectorAll("input:checked").forEach(function(c){featIds.push(c.value);});
+  const existingId=$("planId").value;
+  const planData={id:existingId||genId(),name:name,badge:$("planBadge").value.trim()||"PRO",badgeColor:$("planBadgeColor").value.trim()||"#4f46e5",price:price,days:days,description:$("planDesc").value.trim(),features:featIds,enabled:$("planEnabled").checked,order:existingId?(plans.find(function(p){return p.id===existingId;})||{}).order||Date.now():Date.now()};
+  if(existingId){const idx=plans.findIndex(function(p){return p.id===existingId;});if(idx>=0)plans[idx]=planData;else plans.push(planData);}else plans.push(planData);
+  await saveConfig();$("planModal").classList.remove("active");renderPlans();updateStats();renderActiveOverview();renderPremiumControl();showToast("Plan saved","ok");
+};
+
+/* ============ FEATURES ============ */
+$("addFeatureBtn").onclick=function(){openFeatureModal(null);};
+function renderFeatures(){
+  const grid=$("featuresGrid");grid.innerHTML="";
+  if(!features.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1;">No features yet</div>';renderActiveOverview();return;}
+  const sorted=features.slice().sort(function(a,b){return (a.order||0)-(b.order||0);});
+  sorted.forEach(function(f){
+    const card=document.createElement("div");card.className="card feature-card";
+    const img=f.imageUrl||f.imageBase64||"";
+    card.innerHTML=(img?'<img class="preview-img" src="'+img+'" alt="">':'<div class="preview-img" style="display:flex;align-items:center;justify-content:center;color:#4b5563;font-size:12px;">No image</div>')+'<div class="card-title">'+escapeHtml(f.title)+' '+(f.enabled===false?'<span class="badge badge-red">DISABLED</span>':'<span class="badge badge-green">LIVE</span>')+'</div><div class="card-sub">'+escapeHtml(f.desc||"")+'</div><div class="plan-meta"><div><b>'+premiumConfig.currency+(f.price||0)+'</b><div style="font-size:11px;color:#8b8b9c;">Price</div></div></div><div class="card-actions"><button class="btn btn-ghost btn-sm" data-edit="'+f.id+'">✏️ Edit</button><button class="btn btn-ghost btn-sm" data-toggle="'+f.id+'">'+(f.enabled===false?"Enable":"Disable")+'</button><button class="btn btn-danger btn-sm" data-del="'+f.id+'">🗑 Delete</button></div>';
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){openFeatureModal(features.find(function(f){return f.id===b.dataset.edit;}));};});
+  grid.querySelectorAll("[data-toggle]").forEach(function(b){b.onclick=async function(){const f=features.find(function(x){return x.id===b.dataset.toggle;});if(!f)return;f.enabled=f.enabled===false;await saveConfig();renderFeatures();updateStats();renderActiveOverview();renderPremiumControl();showToast("Updated","ok");};});
+  grid.querySelectorAll("[data-del]").forEach(function(b){b.onclick=async function(){if(!confirm("Delete this feature?"))return;features=features.filter(function(x){return x.id!==b.dataset.del;});await saveConfig();renderFeatures();renderPlans();updateStats();renderActiveOverview();renderPremiumControl();showToast("Deleted","ok");};});
+  renderActiveOverview();
+}
+let pendingFeatureImage="";
+function openFeatureModal(feat){
+  $("featureModalTitle").innerText=feat?"Edit Feature":"Add Feature";
+  $("featId").value=feat?feat.id:"";
+  $("featTitle").value=feat?feat.title:"";
+  $("featDesc").value=feat?(feat.desc||""):"";
+  $("featPrice").value=feat?(feat.price||0):50;
+  $("featEnabled").checked=feat?feat.enabled!==false:true;
+  $("featImgUrl").value=feat?(feat.imageUrl||""):"";
+  $("featImgFile").value="";
+  pendingFeatureImage=feat?(feat.imageBase64||""):"";
+  updateFeatImgPreview();
+  $("featureModal").classList.add("active");
+}
+function updateFeatImgPreview(){const box=$("featImgPreview"),url=$("featImgUrl").value.trim(),src=pendingFeatureImage||url;if(src){box.classList.add("has-img");box.innerHTML='<img src="'+src+'" alt="">';}else{box.classList.remove("has-img");box.innerText="No image selected";}}
+$("featImgUrl").addEventListener("input",updateFeatImgPreview);
+$("featImgFile").addEventListener("change",async function(e){const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith("image/")){showToast("Select a valid image","err");return;}try{showToast("Compressing...");pendingFeatureImage=await compressImage(f,700,0.72);updateFeatImgPreview();showToast("Image ready","ok");}catch(err){showToast("Failed","err");}});
+$("cancelFeatureBtn").onclick=function(){$("featureModal").classList.remove("active");};
+$("featureModal").onclick=function(e){if(e.target===this)this.classList.remove("active");};
+$("saveFeatureBtn").onclick=async function(){
+  const title=$("featTitle").value.trim(),price=parseFloat($("featPrice").value)||0;
+  if(!title||price<=0){showToast("Title and price required","err");return;}
+  const existingId=$("featId").value;
+  const data={id:existingId||genId(),title:title,desc:$("featDesc").value.trim(),price:price,enabled:$("featEnabled").checked,imageUrl:$("featImgUrl").value.trim(),imageBase64:pendingFeatureImage,order:existingId?(features.find(function(x){return x.id===existingId;})||{}).order||Date.now():Date.now()};
+  if(existingId){const idx=features.findIndex(function(x){return x.id===existingId;});if(idx>=0)features[idx]=data;else features.push(data);}else features.push(data);
+  await saveConfig();$("featureModal").classList.remove("active");renderFeatures();renderPlans();updateStats();renderActiveOverview();renderPremiumControl();showToast("Feature saved","ok");
+};
+
+/* ============ PAYMENTS ============ */
+document.querySelectorAll(".filter-pay").forEach(function(b){b.onclick=function(){document.querySelectorAll(".filter-pay").forEach(function(x){x.classList.remove("active");});this.classList.add("active");paymentFilter=this.dataset.filter;renderPayments();};});
+$("refreshPaymentsBtn").onclick=function(){loadPayments();};
+async function loadPayments(){try{const snap=await getDocs(collection(db,"payments"));payments=[];snap.forEach(function(d){payments.push(Object.assign({id:d.id},d.data()));});payments.sort(function(a,b){const ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0;const tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return tb-ta;});renderPayments();updateStats();}catch(e){console.error(e);}}
+function renderPayments(){
+  const l=$("paymentsList");l.innerHTML="";
+  let list=payments;if(paymentFilter!=="all")list=payments.filter(function(p){return p.status===paymentFilter;});
+  if(!list.length){l.innerHTML='<div class="empty">No payments found</div>';return;}
+  list.forEach(function(p){
+    const card=document.createElement("div");card.className="card payment-card "+(p.status||"pending");
+    const dt=p.createdAt&&p.createdAt.toDate?p.createdAt.toDate().toLocaleString():"—";
+    const statusBadge=p.status==="approved"?'<span class="badge badge-green">APPROVED</span>':p.status==="rejected"?'<span class="badge badge-red">REJECTED</span>':'<span class="badge badge-gold">PENDING</span>';
+    const what=p.planName?('Plan: <b>'+escapeHtml(p.planName)+'</b>'):(p.featureIds&&p.featureIds.length?p.featureIds.length+' features':'-');
+    card.innerHTML='<div class="card-title">'+escapeHtml((p.method||"bkash").toUpperCase())+' · '+premiumConfig.currency+(p.amount||0)+' '+statusBadge+'</div><div class="card-sub">User ID: <span style="font-family:monospace;color:#8b8b9c;">'+escapeHtml(p.userId||"")+'</span><br>'+what+' · '+p.days+'d<br>TrxID: <b style="font-family:monospace;">'+escapeHtml(p.trxId||"")+'</b><br>Sender: '+escapeHtml(p.senderNumber||"")+'<br>Submitted: '+dt+'</div>'+(p.status==="pending"?'<div class="card-actions"><button class="btn btn-ok btn-sm" data-approve="'+p.id+'">✅ Approve</button><button class="btn btn-danger btn-sm" data-reject="'+p.id+'">❌ Reject</button><button class="btn btn-ghost btn-sm" data-viewuser="'+escapeHtml(p.userId||"")+'">👤 View User</button></div>':'<div class="card-actions"><button class="btn btn-ghost btn-sm" data-viewuser="'+escapeHtml(p.userId||"")+'">👤 View User</button></div>');
+    l.appendChild(card);
+  });
+  l.querySelectorAll("[data-approve]").forEach(function(b){b.onclick=function(){approvePayment(b.dataset.approve);};});
+  l.querySelectorAll("[data-reject]").forEach(function(b){b.onclick=function(){rejectPayment(b.dataset.reject);};});
+  l.querySelectorAll("[data-viewuser]").forEach(function(b){b.onclick=function(){showUserDetail(b.dataset.viewuser);};});
+}
+async function approvePayment(paymentId){
+  const p=payments.find(function(x){return x.id===paymentId;});if(!p)return;if(!confirm("Approve this payment?"))return;
+  try{
+    const us=await getDoc(doc(db,"users",p.userId));if(!us.exists()){showToast("User not found","err");return;}
+    const ud=us.data();const existingExpiry=ud.premiumExpiry?new Date(ud.premiumExpiry):null;const now=new Date();const base=(existingExpiry&&existingExpiry>now)?existingExpiry:now;const newExpiry=new Date(base.getTime()+(p.days||30)*24*60*60*1000);
+    let badge="PRO",badgeColor="#f59e0b",featIds=[];
+    if(p.planId){const plan=plans.find(function(x){return x.id===p.planId;});if(plan){badge=plan.badge||"PRO";badgeColor=plan.badgeColor||"#f59e0b";featIds=plan.features||[];}}
+    else if(p.featureIds&&p.featureIds.length){const old=(ud.premiumFeatures||[]).slice();featIds=old.concat(p.featureIds.filter(function(x){return old.indexOf(x)<0;}));}
+    await updateDoc(doc(db,"users",p.userId),{isPremium:true,premiumExpiry:newExpiry.toISOString(),premiumBadge:badge,premiumBadgeColor:badgeColor,premiumFeatures:featIds});
+    await updateDoc(doc(db,"payments",paymentId),{status:"approved",approvedAt:serverTimestamp(),approvedBy:currentAdminUID});
+    showToast("Payment approved","ok");loadPayments();loadAllUsers();
+  }catch(e){console.error(e);showToast("Failed: "+e.message,"err");}
+}
+async function rejectPayment(paymentId){if(!confirm("Reject this payment?"))return;try{await updateDoc(doc(db,"payments",paymentId),{status:"rejected",rejectedAt:serverTimestamp(),rejectedBy:currentAdminUID});showToast("Rejected","ok");loadPayments();updateStats();}catch(e){showToast("Failed","err");}}
+
+/* ============ USERS ============ */
+$("userSearchBtn").onclick=async function(){
+  const q=$("userSearchInput").value.trim();const l=$("usersList");l.innerHTML='<div class="empty">Searching...</div>';
+  if(!q){l.innerHTML='<div class="empty">Enter a UID, name or email</div>';return;}
+  try{let docs=[];const s1=await getDocs(query(collection(db,"users"),where("plexUID","==",q.toUpperCase())));s1.forEach(function(d){docs.push({uid:d.id,data:d.data()});});if(!docs.length){const s2=await getDocs(query(collection(db,"users"),where("name","==",q)));s2.forEach(function(d){docs.push({uid:d.id,data:d.data()});});}if(!docs.length){const s3=await getDocs(query(collection(db,"privateUsers"),where("email","==",q)));for(const d of s3.docs){const us=await getDoc(doc(db,"users",d.id));if(us.exists())docs.push({uid:d.id,data:us.data()});}}renderUsers(docs);}catch(e){console.error(e);$("usersList").innerHTML='<div class="empty">Search failed</div>';}
+};
+$("userClearBtn").onclick=function(){$("userSearchInput").value="";loadAllUsers();};
+$("refreshUsersBtn").onclick=function(){loadAllUsers();};
+async function loadAllUsers(){const l=$("usersList");l.innerHTML='<div class="empty">Loading users...</div>';try{const snap=await getDocs(collection(db,"users"));allUsers=[];snap.forEach(function(d){allUsers.push({uid:d.id,data:d.data()});});allUsers.sort(function(a,b){const ta=a.data.createdAt?new Date(a.data.createdAt).getTime():0;const tb=b.data.createdAt?new Date(b.data.createdAt).getTime():0;return tb-ta;});updateStats();renderUsers(allUsers.slice(0,50));if(allUsers.length>50)l.innerHTML+='<div class="empty" style="padding:16px;">Showing latest 50 of '+allUsers.length+' users.</div>';}catch(e){console.error(e);l.innerHTML='<div class="empty">Failed to load users</div>';}}
+function renderUsers(docs){
+  const l=$("usersList");l.innerHTML="";
+  if(!docs.length){l.innerHTML='<div class="empty">No users found</div>';return;}
+  docs.forEach(function(u){
+    const d=u.data;const isPrem=d.isPremium===true;const isBanned=isUserBanned(d);
+    const row=document.createElement("div");row.className="user-row";
+    const av=document.createElement("div");av.className="user-avatar"+(isPrem?" premium-avatar-ring":"")+(isBanned?" banned-avatar":"");
+    if(d.photoBase64){const i=document.createElement("img");i.src=d.photoBase64;av.appendChild(i);}else av.innerText=((d.name||d.username||"?").charAt(0)).toUpperCase();
+    const info=document.createElement("div");info.className="user-info";
+    info.innerHTML='<div class="user-name">'+escapeHtml(d.name||d.username||"User")+(isBanned?' <span class="badge badge-red">BANNED</span>':(isPrem?' <span class="badge badge-gold">'+escapeHtml(d.premiumBadge||"PRO")+'</span>':""))+'</div><div class="user-uid">@'+escapeHtml(d.plexUID||u.uid)+' · '+(d.online?'<span style="color:#22c55e;">● Online</span>':'<span style="color:#8b8b9c;">● Offline</span>')+'</div>';
+    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;";
+    const viewBtn=document.createElement("button");viewBtn.className="btn btn-ghost btn-sm";viewBtn.innerText="View";viewBtn.onclick=function(){showUserDetail(u.uid);};
+    actions.appendChild(viewBtn);row.appendChild(av);row.appendChild(info);row.appendChild(actions);l.appendChild(row);
+  });
+}
+function isUserBanned(d){if(d.isBanned!==true)return false;if(d.banUntil){const until=new Date(d.banUntil);if(!isNaN(until.getTime())&&until<new Date())return false;}return true;}
+
+async function showUserDetail(uid){
+  if(!uid)return;
+  const modal=$("userDetailModal"),body=$("userDetailBody");modal.classList.add("active");body.innerHTML='<div class="empty">Loading...</div>';
+  try{
+    const s=await getDoc(doc(db,"users",uid));if(!s.exists()){body.innerHTML='<div class="empty">User not found</div>';return;}
+    const d=s.data();const priv=await getDoc(doc(db,"privateUsers",uid));
+    const email=priv.exists()?(priv.data().email||"—"):"—";const phone=priv.exists()?(priv.data().phone||"Not set"):"Not set";
+    const isPrem=d.isPremium===true;const isBanned=isUserBanned(d);
+    const expiry=d.premiumExpiry?new Date(d.premiumExpiry).toLocaleDateString():"—";
+    const banExpiry=d.banUntil?new Date(d.banUntil).toLocaleString():"Permanent";
+    const created=d.createdAt?new Date(d.createdAt).toLocaleDateString():"—";
+    const lastSeen=d.lastSeen?new Date(d.lastSeen).toLocaleString():"—";
+    const featArr=Array.isArray(d.premiumFeatures)?d.premiumFeatures:[];
+    let blockedCount=0,blockedByCount=0;
+    try{
+      const bSnap=await getDocs(query(collection(db,"blocks"),where("blockerId","==",uid)));
+      blockedCount=bSnap.size;
+      const bbSnap=await getDocs(query(collection(db,"blocks"),where("blockedId","==",uid)));
+      blockedByCount=bbSnap.size;
+    }catch(e){}
+    body.innerHTML='<div style="text-align:center;margin-bottom:18px;"><div class="user-avatar'+(isPrem?' premium-avatar-ring':'')+(isBanned?' banned-avatar':'')+'" style="width:80px;height:80px;margin:0 auto 10px;font-size:28px;">'+(d.photoBase64?'<img src="'+d.photoBase64+'">':escapeHtml((d.name||d.username||"?").charAt(0).toUpperCase()))+'</div><div style="font-size:18px;font-weight:bold;color:#fff;">'+escapeHtml(d.name||d.username||"User")+(isBanned?' <span class="badge badge-red">BANNED</span>':"")+'</div><div style="font-size:12.5px;color:#8b8b9c;font-family:monospace;margin-top:4px;">@'+escapeHtml(d.plexUID||uid)+'</div></div>'+
+      (isBanned?'<div class="ban-reason-box"><div style="font-weight:900;margin-bottom:6px;">🚫 BANNED</div>Reason: '+escapeHtml(d.banReason||"—")+'<br>Until: '+banExpiry+'</div>':"")+
+      '<div class="detail-row"><span class="dl">UID</span><span class="dv" style="font-family:monospace;font-size:11.5px;">'+uid+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Plex UID</span><span class="dv">'+escapeHtml(d.plexUID||"—")+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Email</span><span class="dv" style="font-size:12px;">'+escapeHtml(email)+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Phone</span><span class="dv">'+escapeHtml(phone)+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Bio</span><span class="dv" style="font-size:12px;">'+escapeHtml(d.bio||"—")+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Age</span><span class="dv">'+escapeHtml(d.age||"Not set")+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Status</span><span class="dv" style="color:'+(d.online?'#22c55e':'#8b8b9c')+';">'+(d.online?'Online':'Offline')+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Last seen</span><span class="dv" style="font-size:11.5px;">'+lastSeen+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Joined</span><span class="dv">'+created+'</span></div>'+
+      '<div class="detail-row"><span class="dl">Premium</span><span class="dv" style="color:'+(isPrem?'#22c55e':'#8b8b9c')+';">'+(isPrem?('✅ '+(d.premiumBadge||"PRO")):'❌ No')+'</span></div>'+
+      (isPrem?'<div class="detail-row"><span class="dl">Expires</span><span class="dv">'+expiry+'</span></div>':'')+
+      (featArr.length?'<div class="detail-row"><span class="dl">Features</span><span class="dv" style="font-size:11.5px;">'+featArr.length+' unlocked</span></div>':'')+
+      '<div class="detail-row"><span class="dl">🔒 Blocked</span><span class="dv">'+blockedCount+' users</span></div>'+
+      '<div class="detail-row"><span class="dl">🔒 Blocked By</span><span class="dv">'+blockedByCount+' users</span></div>'+
+      '<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;"><button class="btn '+(isPrem?'btn-warn':'btn-ok')+' btn-sm" id="togglePremBtn" style="flex:1;">'+(isPrem?'Remove Premium':'Grant 30-day Premium')+'</button>'+(isBanned?'<button class="btn btn-ok btn-sm" id="unbanBtn" style="flex:1;">✅ Unban User</button>':'<button class="btn btn-danger btn-sm" id="banBtn" style="flex:1;">🚫 Ban User</button>')+'</div>'+
+      '<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn btn-danger btn-sm" id="deleteUserBtn" style="width:100%;">🗑 Delete Account</button></div>';
+    $("togglePremBtn").onclick=async function(){if(!confirm(isPrem?"Remove premium from this user?":"Grant 30-day PRO premium?"))return;try{if(isPrem){await updateDoc(doc(db,"users",uid),{isPremium:false,premiumExpiry:null,premiumBadge:"",premiumBadgeColor:"",premiumFeatures:[]});}else{const exp=new Date(Date.now()+30*24*60*60*1000);const allFeatIds=features.filter(function(f){return f.enabled!==false;}).map(function(f){return f.id;});await updateDoc(doc(db,"users",uid),{isPremium:true,premiumExpiry:exp.toISOString(),premiumBadge:"PRO",premiumBadgeColor:"#f59e0b",premiumFeatures:allFeatIds});}showToast("Updated","ok");showUserDetail(uid);loadAllUsers();loadBannedUsers();}catch(e){showToast("Failed","err");}};
+    if($("banBtn"))$("banBtn").onclick=function(){openBanModal(uid,d);};
+    if($("unbanBtn"))$("unbanBtn").onclick=async function(){if(!confirm("Unban this user?"))return;try{await updateDoc(doc(db,"users",uid),{isBanned:false,banReason:null,banUntil:null,unbannedAt:serverTimestamp(),unbannedBy:currentAdminUID});showToast("User unbanned","ok");modal.classList.remove("active");loadAllUsers();loadBannedUsers();}catch(e){showToast("Failed","err");}};
+    $("deleteUserBtn").onclick=async function(){if(!confirm("⚠️ Permanently delete this user's account data?"))return;if(!confirm("Are you absolutely sure?"))return;try{await deleteDoc(doc(db,"users",uid));try{await deleteDoc(doc(db,"privateUsers",uid));}catch(e){}try{await deleteDoc(doc(db,"usernames",(d.plexUID||"").toLowerCase()));}catch(e){}showToast("User deleted","ok");modal.classList.remove("active");loadAllUsers();loadBannedUsers();}catch(e){showToast("Failed: "+e.message,"err");}};
+  }catch(e){console.error(e);body.innerHTML='<div class="empty">Failed to load</div>';}
+}
+$("closeUserDetailBtn").onclick=function(){$("userDetailModal").classList.remove("active");};
+$("userDetailModal").onclick=function(e){if(e.target===this)this.classList.remove("active");};
+
+function openBanModal(uid,d){
+  $("banUserId").value=uid;$("banModalTitle").innerText="Ban User";$("banReasonInput").value="";$("banDuration").value="7";
+  const info=$("banUserInfo");
+  info.innerHTML='<div class="user-avatar'+(d.isPremium?' premium-avatar-ring':'')+'" style="width:70px;height:70px;margin:0 auto 8px;font-size:24px;">'+(d.photoBase64?'<img src="'+d.photoBase64+'">':escapeHtml((d.name||d.username||"?").charAt(0).toUpperCase()))+'</div><div style="font-size:16px;font-weight:bold;color:#fff;">'+escapeHtml(d.name||d.username||"User")+'</div><div style="font-size:12px;color:#8b8b9c;font-family:monospace;margin-top:3px;">@'+escapeHtml(d.plexUID||uid)+'</div>';
+  $("banModal").classList.add("active");
+}
+$("cancelBanBtn").onclick=function(){$("banModal").classList.remove("active");};
+$("banModal").onclick=function(e){if(e.target===this)this.classList.remove("active");};
+$("confirmBanBtn").onclick=async function(){
+  const uid=$("banUserId").value,reason=$("banReasonInput").value.trim(),days=parseInt($("banDuration").value)||7;
+  if(!uid)return;if(!reason){showToast("Please enter a reason","err");return;}if(!confirm("Confirm banning this user?"))return;
+  const btn=this;btn.disabled=true;btn.innerText="BANNING...";
+  try{
+    const until=new Date(Date.now()+days*24*60*60*1000).toISOString();
+    await updateDoc(doc(db,"users",uid),{isBanned:true,banReason:reason,banUntil:until,bannedAt:serverTimestamp(),bannedBy:currentAdminUID});
+    const repSnap=await getDocs(query(collection(db,"reports"),where("reportedId","==",uid)));
+    const updates=[];repSnap.forEach(function(rd){const r=rd.data();if((r.status||"pending")==="pending"){updates.push(updateDoc(doc(db,"reports",rd.id),{status:"resolved",action:"banned",resolvedAt:serverTimestamp(),resolvedBy:currentAdminUID}));}});
+    await Promise.all(updates);
+    showToast("🚫 User banned ("+days+"d)","ok");$("banModal").classList.remove("active");$("userDetailModal").classList.remove("active");
+    loadAllUsers();loadBannedUsers();loadReports();
+  }catch(e){console.error(e);showToast("Failed: "+e.message,"err");}finally{btn.disabled=false;btn.innerText="🚫 BAN USER";}
+};
+
+/* ============ BANNED ============ */
+$("refreshBannedBtn").onclick=function(){loadBannedUsers();};
+async function loadBannedUsers(){
+  const l=$("bannedList");l.innerHTML='<div class="empty">Loading...</div>';
+  try{
+    const snap=await getDocs(collection(db,"users"));const banned=[];
+    snap.forEach(function(d){const data=d.data();if(isUserBanned(data))banned.push({uid:d.id,data:data});});
+    updateStats();if(!banned.length){l.innerHTML='<div class="empty">No banned users</div>';return;}
+    l.innerHTML="";
+    banned.forEach(function(u){
+      const d=u.data;const until=d.banUntil?new Date(d.banUntil).toLocaleString():"Permanent";const at=d.bannedAt&&d.bannedAt.toDate?d.bannedAt.toDate().toLocaleString():"—";
+      const card=document.createElement("div");card.className="card banned-card";
+      card.innerHTML='<div class="card-title">🚫 '+escapeHtml(d.name||d.username||"User")+' <span class="badge badge-red">BANNED</span></div><div class="card-sub">Plex UID: <span style="font-family:monospace;">@'+escapeHtml(d.plexUID||u.uid)+'</span><br>Reason: <b>'+escapeHtml(d.banReason||"—")+'</b><br>Until: '+until+'<br>Banned at: '+at+'</div><div class="card-actions"><button class="btn btn-ghost btn-sm" data-view="'+u.uid+'">👤 View</button><button class="btn btn-ok btn-sm" data-unban="'+u.uid+'">✅ Unban</button></div>';
+      l.appendChild(card);
+    });
+    l.querySelectorAll("[data-view]").forEach(function(b){b.onclick=function(){showUserDetail(b.dataset.view);};});
+    l.querySelectorAll("[data-unban]").forEach(function(b){b.onclick=async function(){if(!confirm("Unban this user?"))return;try{await updateDoc(doc(db,"users",b.dataset.unban),{isBanned:false,banReason:null,banUntil:null,unbannedAt:serverTimestamp(),unbannedBy:currentAdminUID});showToast("User unbanned","ok");loadBannedUsers();loadAllUsers();}catch(e){showToast("Failed","err");}};});
+  }catch(e){console.error(e);l.innerHTML='<div class="empty">Failed to load</div>';}
+}
+
+/* ============ BLOCKS ============ */
+$("refreshBlocksBtn").onclick=function(){loadBlocks();};
+$("blockSearchBtn").onclick=function(){filterBlocks();};
+$("blockClearBtn").onclick=function(){$("blockSearchInput").value="";filterBlocks();};
+document.querySelectorAll(".filter-block").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".filter-block").forEach(function(x){x.classList.remove("active");});
+    this.classList.add("active");
+    blockFilter=this.dataset.filter;
+    filterBlocks();
+  };
+});
+async function loadBlocks(){
+  const l=$("blocksList");l.innerHTML='<div class="empty">Loading blocks...</div>';
+  try{
+    const snap=await getDocs(collection(db,"blocks"));
+    allBlocks=[];
+    snap.forEach(function(d){allBlocks.push(Object.assign({id:d.id},d.data()));});
+    allBlocks.sort(function(a,b){const ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0;const tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return tb-ta;});
+    const uids=new Set();
+    allBlocks.forEach(function(b){if(b.blockerId)uids.add(b.blockerId);if(b.blockedId)uids.add(b.blockedId);});
+    await Promise.all(Array.from(uids).map(function(u){return loadUserProfile(u);}));
+    updateStats();
+    filterBlocks();
+  }catch(e){console.error(e);l.innerHTML='<div class="empty">Failed to load blocks</div>';}
+}
+function filterBlocks(){
+  const q=$("blockSearchInput").value.trim().toLowerCase();
+  const l=$("blocksList");l.innerHTML="";
+  let list=allBlocks.slice();
+  if(blockFilter==="recent"){const weekAgo=Date.now()-7*24*60*60*1000;list=list.filter(function(b){const t=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return t>=weekAgo;});}
+  else if(blockFilter==="older"){const weekAgo=Date.now()-7*24*60*60*1000;list=list.filter(function(b){const t=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return t<weekAgo;});}
+  if(q){list=list.filter(function(b){const pA=userProfileCache[b.blockerId]||{};const pB=userProfileCache[b.blockedId]||{};return (pA.name||"").toLowerCase().includes(q)||(pA.plexUID||"").toLowerCase().includes(q)||(pB.name||"").toLowerCase().includes(q)||(pB.plexUID||"").toLowerCase().includes(q);});}
+  if(!list.length){l.innerHTML='<div class="empty">No block relations found</div>';return;}
+  list.forEach(function(b){
+    const pA=userProfileCache[b.blockerId]||{name:"Unknown",plexUID:""};
+    const pB=userProfileCache[b.blockedId]||{name:"Unknown",plexUID:""};
+    const dt=b.createdAt&&b.createdAt.toDate?b.createdAt.toDate().toLocaleString():"—";
+    const row=document.createElement("div");row.className="block-row";
+    const avA=pA.photo?'<img src="'+pA.photo+'">':escapeHtml((pA.name||"?").charAt(0).toUpperCase());
+    const avB=pB.photo?'<img src="'+pB.photo+'">':escapeHtml((pB.name||"?").charAt(0).toUpperCase());
+    row.innerHTML='<div class="block-row-header"><div class="block-parties"><div class="block-person"><div class="block-person-avatar">'+avA+'</div><div class="block-person-info"><div class="block-person-name">'+escapeHtml(pA.name)+'</div><div class="block-person-uid">@'+escapeHtml(pA.plexUID)+'</div></div></div><span class="block-arrow">🚫</span><div class="block-person"><div class="block-person-avatar">'+avB+'</div><div class="block-person-info"><div class="block-person-name">'+escapeHtml(pB.name)+'</div><div class="block-person-uid">@'+escapeHtml(pB.plexUID)+'</div></div></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" data-viewblocker="'+escapeHtml(b.blockerId||"")+'">👤 Blocker</button><button class="btn btn-ghost btn-sm" data-viewblocked="'+escapeHtml(b.blockedId||"")+'">👤 Blocked</button><button class="btn btn-ok btn-sm" data-unblock="'+b.id+'">🔓 Unblock</button></div></div><div class="block-meta">Blocked at: '+dt+' · Block ID: <span style="font-family:monospace;">'+escapeHtml(b.id)+'</span></div>';
+    l.appendChild(row);
+  });
+  l.querySelectorAll("[data-viewblocker]").forEach(function(btn){btn.onclick=function(){showUserDetail(btn.dataset.viewblocker);};});
+  l.querySelectorAll("[data-viewblocked]").forEach(function(btn){btn.onclick=function(){showUserDetail(btn.dataset.viewblocked);};});
+  l.querySelectorAll("[data-unblock]").forEach(function(btn){btn.onclick=async function(){if(!confirm("Force unblock this user?"))return;try{await deleteDoc(doc(db,"blocks",btn.dataset.unblock));showToast("✅ Unblocked","ok");loadBlocks();}catch(e){showToast("Failed: "+e.message,"err");}};});
+}
+
+/* ============ CHATS ============ */
+$("refreshChatsBtn").onclick=function(){loadChats();};
+$("chatSearchBtn").onclick=function(){filterChats();};
+$("chatClearBtn").onclick=function(){$("chatSearchInput").value="";filterChats();};
+const userProfileCache={};
+async function loadUserProfile(uid){
+  if(userProfileCache[uid])return userProfileCache[uid];
+  try{const s=await getDoc(doc(db,"users",uid));if(s.exists()){const d=s.data();userProfileCache[uid]={name:d.name||d.username||"User",plexUID:d.plexUID||"",photo:d.photoBase64||""};}else userProfileCache[uid]={name:"Unknown",plexUID:"",photo:""};}catch(e){userProfileCache[uid]={name:"Unknown",plexUID:"",photo:""};}
+  return userProfileCache[uid];
+}
+async function loadChats(){
+  const l=$("chatsList");l.innerHTML='<div class="empty">Loading conversations...</div>';
+  try{
+    const snap=await getDocs(collection(db,"messages"));allMessages=[];
+    snap.forEach(function(d){allMessages.push(Object.assign({id:d.id},d.data()));});
+    updateStats();
+    const convMap={};
+    allMessages.forEach(function(m){
+      if(!Array.isArray(m.participants)||m.participants.length<2)return;
+      const sorted=m.participants.slice().sort();const key=sorted[0]+"__"+sorted[1];
+      const ts=m.createdAt&&typeof m.createdAt.toMillis==="function"?m.createdAt.toMillis():0;
+      if(!convMap[key]){convMap[key]={key:key,userA:sorted[0],userB:sorted[1],messages:[],lastTs:ts,lastText:""};}
+      convMap[key].messages.push(m);
+      if(ts>=convMap[key].lastTs){convMap[key].lastTs=ts;convMap[key].lastText=m.text||(m.imageBase64?"📷 Photo":"");}
+    });
+    conversations=Object.values(convMap).sort(function(a,b){return b.lastTs-a.lastTs;});
+    const uids=new Set();conversations.forEach(function(c){uids.add(c.userA);uids.add(c.userB);});
+    await Promise.all(Array.from(uids).map(function(u){return loadUserProfile(u);}));
+    filterChats();
+  }catch(e){console.error(e);l.innerHTML='<div class="empty">Failed</div>';}
+}
+function filterChats(){
+  const q=$("chatSearchInput").value.trim().toLowerCase();const l=$("chatsList");l.innerHTML="";
+  let list=conversations;
+  if(q){list=conversations.filter(function(c){const pA=userProfileCache[c.userA]||{},pB=userProfileCache[c.userB]||{};return (pA.name||"").toLowerCase().includes(q)||(pA.plexUID||"").toLowerCase().includes(q)||(pB.name||"").toLowerCase().includes(q)||(pB.plexUID||"").toLowerCase().includes(q);});}
+  if(!list.length){l.innerHTML='<div class="empty">No conversations found</div>';return;}
+  list.slice(0,100).forEach(function(c){
+    const pA=userProfileCache[c.userA]||{name:"Unknown",plexUID:""};const pB=userProfileCache[c.userB]||{name:"Unknown",plexUID:""};
+    const dt=c.lastTs?new Date(c.lastTs).toLocaleString():"—";
+    const card=document.createElement("div");card.className="chat-conv";
+    card.innerHTML='<div class="chat-conv-header"><div class="chat-conv-users">'+escapeHtml(pA.name)+' <span style="color:#8b8b9c;font-weight:normal;">@'+escapeHtml(pA.plexUID)+'</span> <span class="chat-conv-arrow">↔</span> '+escapeHtml(pB.name)+' <span style="color:#8b8b9c;font-weight:normal;">@'+escapeHtml(pB.plexUID)+'</span></div><span class="badge badge-blue">'+c.messages.length+' msgs</span></div><div class="chat-conv-preview">Last: '+escapeHtml(c.lastText.substring(0,100))+'</div><div class="chat-conv-meta"><span>🕐 '+dt+'</span></div>';
+    card.onclick=function(){openChatView(c);};l.appendChild(card);
+  });
+}
+function openChatView(conv){
+  const modal=$("chatViewModal");const pA=userProfileCache[conv.userA]||{name:"Unknown",plexUID:""};const pB=userProfileCache[conv.userB]||{name:"Unknown",plexUID:""};
+  $("chatViewTitle").innerText=pA.name+" ↔ "+pB.name;
+  $("chatViewInfo").innerHTML='@'+escapeHtml(pA.plexUID)+' ↔ @'+escapeHtml(pB.plexUID)+' · '+conv.messages.length+' messages';
+  const thread=$("chatThread");thread.innerHTML="";
+  const sorted=conv.messages.slice().sort(function(a,b){const ta=a.createdAt&&typeof a.createdAt.toMillis==="function"?a.createdAt.toMillis():0;const tb=b.createdAt&&typeof b.createdAt.toMillis==="function"?b.createdAt.toMillis():0;return ta-tb;});
+  if(!sorted.length){thread.innerHTML='<div class="empty">No messages</div>';}
+  sorted.forEach(function(m){
+    const fromB=m.senderId===conv.userB;const fromUser=fromB?pB:pA;const ts=m.createdAt&&typeof m.createdAt.toMillis==="function"?m.createdAt.toMillis():0;const timeStr=ts?new Date(ts).toLocaleString():"";
+    const bubble=document.createElement("div");bubble.className="chat-msg-bubble "+(fromB?"from-b":"from-a");
+    let inner='<div class="chat-msg-who">'+escapeHtml(fromUser.name)+' · '+escapeHtml(fromUser.plexUID)+'</div>';
+    if(m.imageBase64){inner+='<img src="'+m.imageBase64+'" alt="">';}
+    if(m.text){inner+='<div>'+escapeHtml(m.text)+'</div>';}
+    inner+='<div class="chat-msg-time">'+timeStr+(m.seen?' · seen':'')+'</div>';
+    bubble.innerHTML=inner;thread.appendChild(bubble);
+  });
+  modal.classList.add("active");setTimeout(function(){thread.scrollTop=thread.scrollHeight;},100);
+}
+$("closeChatViewBtn").onclick=function(){$("chatViewModal").classList.remove("active");};
+$("chatViewModal").onclick=function(e){if(e.target===this)this.classList.remove("active");};
+
+/* ============ REPORTS ============ */
+document.querySelectorAll(".filter-rep").forEach(function(b){b.onclick=function(){document.querySelectorAll(".filter-rep").forEach(function(x){x.classList.remove("active");});this.classList.add("active");reportFilter=this.dataset.filter;renderReports();};});
+$("refreshReportsBtn").onclick=function(){loadReports();};
+async function loadReports(){
+  const l=$("reportsList");l.innerHTML='<div class="empty">Loading reports...</div>';
+  try{const snap=await getDocs(collection(db,"reports"));reports=[];snap.forEach(function(d){reports.push(Object.assign({id:d.id},d.data()));});reports.sort(function(a,b){const ta=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0;const tb=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return tb-ta;});const uids=new Set();reports.forEach(function(r){if(r.reporterId)uids.add(r.reporterId);if(r.reportedId)uids.add(r.reportedId);});await Promise.all(Array.from(uids).map(function(u){return loadUserProfile(u);}));renderReports();updateStats();}catch(e){console.error(e);l.innerHTML='<div class="empty">Failed</div>';}
+}
+function renderReports(){
+  const l=$("reportsList");l.innerHTML="";
+  let list=reports;if(reportFilter!=="all")list=reports.filter(function(r){return (r.status||"pending")===reportFilter;});
+  if(!list.length){l.innerHTML='<div class="empty">No reports</div>';return;}
+  list.forEach(function(r){
+    const card=document.createElement("div");card.className="card report-card";
+    const dt=r.createdAt&&r.createdAt.toDate?r.createdAt.toDate().toLocaleString():"—";const st=r.status||"pending";
+    const reporter=userProfileCache[r.reporterId]||{name:"Unknown",plexUID:""};const reported=userProfileCache[r.reportedId]||{name:"Unknown",plexUID:""};
+    const statusBadge=st==="resolved"?(r.action==="banned"?'<span class="badge badge-red">BANNED</span>':'<span class="badge badge-green">RESOLVED</span>'):'<span class="badge badge-gold">PENDING</span>';
+    card.innerHTML='<div class="card-title">🚩 '+escapeHtml(r.reason||"Report")+' '+statusBadge+'</div><div class="card-sub"><b>Reporter:</b> '+escapeHtml(reporter.name)+' <span style="font-family:monospace;color:#8b8b9c;">@'+escapeHtml(reporter.plexUID)+'</span><br><b>Reported:</b> '+escapeHtml(reported.name)+' <span style="font-family:monospace;color:#8b8b9c;">@'+escapeHtml(reported.plexUID)+'</span><br>Date: '+dt+'</div><div class="card-actions"><button class="btn btn-ghost btn-sm" data-viewr="'+escapeHtml(r.reporterId||"")+'">👤 Reporter</button><button class="btn btn-ghost btn-sm" data-viewe="'+escapeHtml(r.reportedId||"")+'">👤 Reported</button>'+(st==="pending"?'<button class="btn btn-danger btn-sm" data-ban="'+escapeHtml(r.reportedId||"")+'">🚫 Ban</button><button class="btn btn-ok btn-sm" data-resolve="'+r.id+'">✓ Dismiss</button>':'')+'<button class="btn btn-ghost btn-sm" data-delrep="'+r.id+'">🗑</button></div>';
+    l.appendChild(card);
+  });
+  l.querySelectorAll("[data-viewr]").forEach(function(b){b.onclick=function(){showUserDetail(b.dataset.viewr);};});
+  l.querySelectorAll("[data-viewe]").forEach(function(b){b.onclick=function(){showUserDetail(b.dataset.viewe);};});
+  l.querySelectorAll("[data-ban]").forEach(function(b){b.onclick=async function(){const uid=b.dataset.ban;if(!uid)return;const s=await getDoc(doc(db,"users",uid));if(!s.exists()){showToast("User not found","err");return;}openBanModal(uid,s.data());};});
+  l.querySelectorAll("[data-resolve]").forEach(function(b){b.onclick=async function(){try{await updateDoc(doc(db,"reports",b.dataset.resolve),{status:"resolved",action:"dismissed",resolvedAt:serverTimestamp(),resolvedBy:currentAdminUID});showToast("Dismissed","ok");loadReports();}catch(e){showToast("Failed","err");}};});
+  l.querySelectorAll("[data-delrep]").forEach(function(b){b.onclick=async function(){if(!confirm("Delete this report?"))return;try{await deleteDoc(doc(db,"reports",b.dataset.delrep));showToast("Deleted","ok");loadReports();}catch(e){showToast("Failed","err");}};});
+}
+
+/* ============ SETTINGS ============ */
+function populateSettings(){$("cfgCurrency").value=premiumConfig.currency||"৳";$("cfgBkash").value=premiumConfig.bkash||"01812438007";$("cfgNagad").value=premiumConfig.nagad||"01812438007";$("cfgSupportUid").value=premiumConfig.supportUid||"GCARCYMW";}
+$("saveSettingsBtn").onclick=async function(){premiumConfig.currency=$("cfgCurrency").value.trim()||"৳";premiumConfig.bkash=$("cfgBkash").value.trim();premiumConfig.nagad=$("cfgNagad").value.trim();premiumConfig.supportUid=$("cfgSupportUid").value.trim();await saveConfig();$("settingsMsg").style.color="#22c55e";$("settingsMsg").innerText="✅ Saved!";showToast("Settings saved","ok");setTimeout(function(){$("settingsMsg").innerText="";},1500);};
+
+/* ============ STATS ============ */
+function updateStats(){
+  const pending=payments.filter(function(p){return p.status==="pending";}).length;
+  const approved=payments.filter(function(p){return p.status==="approved";});
+  const revenue=approved.reduce(function(s,p){return s+(parseFloat(p.amount)||0);},0);
+  const uniqueBlockers=new Set(allBlocks.map(function(b){return b.blockerId;}).filter(Boolean));
+  const uniqueBlocked=new Set(allBlocks.map(function(b){return b.blockedId;}).filter(Boolean));
+  $("statPending").innerText=pending;
+  $("statApproved").innerText=approved.length;
+  $("statPlans").innerText=plans.filter(function(p){return p.enabled!==false;}).length;
+  $("statFeatures").innerText=features.filter(function(f){return f.enabled!==false;}).length;
+  $("statRevenue").innerText=premiumConfig.currency+revenue;
+  $("statUsers").innerText=allUsers.length;
+  $("statPremium").innerText=allUsers.filter(function(u){return u.data.isPremium===true;}).length;
+  $("statReports").innerText=reports.filter(function(r){return (r.status||"pending")==="pending";}).length;
+  $("statBanned").innerText=allUsers.filter(function(u){return isUserBanned(u.data);}).length;
+  $("statBlocks").innerText=allBlocks.length;
+  $("statMessages").innerText=allMessages.length;
+  if($("statBlocksTotal"))$("statBlocksTotal").innerText=allBlocks.length;
+  if($("statBlockers"))$("statBlockers").innerText=uniqueBlockers.size;
+  if($("statBlocked"))$("statBlocked").innerText=uniqueBlocked.size;
+}
+function loadPlans(){renderPlans();updateStats();}
+function loadFeatures(){renderFeatures();updateStats();}
+</script>
+</body>
+</html>
